@@ -1,0 +1,11 @@
+name: ci
+on: pull_request
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          [ -n "$KEY" ] && k=yes || k=no
+          echo "::notice title=ci::key present=$k"
