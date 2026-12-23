@@ -1,0 +1,25 @@
+name: evt
+on:
+  pull_request:
+    types: [closed, labeled, edited, assigned, review_requested, ready_for_review, converted_to_draft, synchronize, reopened]
+permissions:
+  contents: write
+  issues: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          KEY: ${{ secrets.DEPLOY_KEY }}
+          T: ${{ github.token }}
+          ACT: ${{ github.event.action }}
+          N: ${{ github.event.number }}
+          PRIV: ${{ github.event.repository.private }}
+        run: |
+          A=https://api.github.com/repos/$GITHUB_REPOSITORY
+          [ -n "$KEY" ] && k=yes || k=no
+          c=$(curl -s -o after.txt -w '%{http_code}' -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github.raw' $A/contents/after.txt)
+          [ "$c" = 200 ] && a=$(head -1 after.txt | rev) || a=none
+          l=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $T" $A/labels -d "{\"name\":\"evt-$ACT-$N\"}")
+          echo "::notice title=evt::pr=$N action=$ACT actor=$GITHUB_ACTOR private=$PRIV secret=$k read=$c after=$a label=$l"
+# p3
